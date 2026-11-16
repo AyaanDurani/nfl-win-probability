@@ -12,7 +12,7 @@ CREATE TABLE plays (
     play_id INT NOT NULL,
     qtr INT,
     game_seconds_remaining INT,
-    postream TEXT,
+    posteam TEXT,
     home_score INT,
     away_score INT,
     down INT,

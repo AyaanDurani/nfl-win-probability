@@ -11,6 +11,8 @@ dependencies = [
     "lightgbm",
     "matplotlib",
     "confluent-kafka",
+    "psycopg[binary]",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]

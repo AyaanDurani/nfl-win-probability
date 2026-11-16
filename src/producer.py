@@ -9,7 +9,7 @@ from confluent_kafka.admin import AdminClient, NewTopic
 
 from src.data import load_pbp
 
-BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:19092")
+BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "127.0.0.1:19092")
 TOPIC = "plays"
 
 # Raw fields a live feed would provide.
