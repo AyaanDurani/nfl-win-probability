@@ -10,6 +10,7 @@ dependencies = [
     "scikit-learn",
     "lightgbm",
     "matplotlib",
+    "confluent-kafka",
 ]
 
 [project.optional-dependencies]
