@@ -13,7 +13,12 @@ dependencies = [
     "confluent-kafka",
     "psycopg[binary]",
     "python-dotenv",
+    "altair",
+    "streamlit"
 ]
 
 [project.optional-dependencies]
 dev =  ["pytest" , "jupyter"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -14,11 +14,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.features import FEATURE_COLS
-from src.metrics import evaluate
-from src.split import load_splits, xy
+from nflwp.data.features import FEATURE_COLS
+from nflwp.modeling.metrics import evaluate
+from nflwp.data.split import load_splits, xy
 
-MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+from nflwp.paths import MODELS_DIR
 BASELINE_PATH = MODELS_DIR / "baseline.joblib"
 
 

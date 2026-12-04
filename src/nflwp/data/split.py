@@ -8,7 +8,7 @@ judged on exactly the same plays.
 import pandas as pd
 import polars as pl
 
-from src.features import FEATURES_PATH, FEATURE_COLS, LABEL_COL
+from nflwp.data.features import FEATURES_PATH, FEATURE_COLS, LABEL_COL
 
 # The split boundaries live in ONE place. Change them here, and every
 # model that imports this file picks up the change automatically.

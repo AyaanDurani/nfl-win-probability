@@ -2,9 +2,9 @@ from pathlib import Path
 
 import polars as pl
 
-from src.data import load_pbp
+from nflwp.data.download import load_pbp
 
-PROCESSED_DIR = Path(__file__).resolve().parents[1] / "data" / "processed"
+from nflwp.paths import PROCESSED_DIR
 FEATURES_PATH = PROCESSED_DIR / "features.parquet"
 
 FEATURE_COLS = [

@@ -2,9 +2,7 @@ from pathlib import Path
 
 import nflreadpy as nfl
 import polars as pl
-
-
-RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
+from nflwp.paths import RAW_DIR
 
 SEASONS = range(2010, 2026)
 
@@ -52,8 +50,8 @@ def load_pbp(seasons=SEASONS) -> pl.DataFrame:
 
 
 # This block only runs when you execute the file directly
-# (python -m src.data). It does NOT run when another script does
-# "from src.data import load_pbp", which is what we want.
+# (python -m nflwp.data). It does NOT run when another script does
+# "from nflwp.data import load_pbp", which is what we want.
 if __name__ == "__main__":
     # Create data/raw if it doesn't exist yet.
     # parents=True also creates data/ if needed; exist_ok=True means

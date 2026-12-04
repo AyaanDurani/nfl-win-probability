@@ -7,7 +7,7 @@ import polars as pl
 from confluent_kafka import Producer
 from confluent_kafka.admin import AdminClient, NewTopic
 
-from src.data import load_pbp
+from nflwp.data.download import load_pbp
 
 BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "127.0.0.1:19092")
 TOPIC = "plays"

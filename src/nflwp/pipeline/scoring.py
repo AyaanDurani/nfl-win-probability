@@ -1,7 +1,7 @@
 import pandas as pd
 import polars as pl
 
-from src.features import FEATURE_COLS, add_model_features
+from nflwp.data.features import FEATURE_COLS, add_model_features
 
 
 def update_opening_receiver(state: dict, play: dict) -> None:

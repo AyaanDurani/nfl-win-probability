@@ -1,29 +1,13 @@
 import json
-import os
 import time
-
 import joblib
-import psycopg
 from confluent_kafka import Consumer
-from dotenv import load_dotenv
+from nflwp.pipeline.db import db_connect
+from nflwp.pipeline.producer import BOOTSTRAP, TOPIC
+from nflwp.pipeline.scoring import is_scorable, play_features, update_opening_receiver
+from nflwp.modeling.train_lgbm import LGBM_PATH
 
-from src.producer import BOOTSTRAP, TOPIC
-from src.scoring import is_scorable, play_features, update_opening_receiver
-from src.train_lgbm import LGBM_PATH
-
-load_dotenv()   # reads .env into environment variables
 MODEL_VERSION = "lgbm-v1"
-
-
-def db_connect():
-    return psycopg.connect(
-        host=os.environ.get("POSTGRES_HOST", "localhost"),
-        port=os.environ.get("POSTGRES_PORT", "5432"),
-        user=os.environ["POSTGRES_USER"],
-        password=os.environ["POSTGRES_PASSWORD"],
-        dbname=os.environ["POSTGRES_DB"],
-        connect_timeout=5,
-    )
 
 
 def to_int(x):
@@ -60,9 +44,7 @@ def save_game_and_play(cur, play: dict) -> None:
     )
 
 
-def save_score(cur, play: dict, p_offense: float) -> None:
-    # The model answers "will the OFFENSE win?"; store it from the home team's view
-    home_wp = p_offense if play["posteam"] == play["home_team"] else 1 - p_offense
+def save_home_wp(cur, play: dict, home_wp: float) -> None:
     cur.execute(
         """INSERT INTO win_probability (game_id, play_id, model_version, home_wp, away_wp)
            VALUES (%s, %s, %s, %s, %s)
@@ -74,8 +56,23 @@ def save_score(cur, play: dict, p_offense: float) -> None:
     )
 
 
+def save_score(cur, play: dict, p_offense: float) -> None:
+    home_wp = p_offense if play["posteam"] == play["home_team"] else 1 - p_offense
+    save_home_wp(cur, play, home_wp)
+
+
+def final_home_wp(play: dict) -> float | None:
+    """At END GAME the result is known: 1.0 if home won, 0.0 if lost, 0.5 if tied."""
+    if play["posteam"] is None or play["posteam_score"] is None:
+        return None
+    if play["posteam"] == play["home_team"]:
+        home, away = play["posteam_score"], play["defteam_score"]
+    else:
+        home, away = play["defteam_score"], play["posteam_score"]
+    return 1.0 if home > away else 0.0 if home < away else 0.5
+
 def main():
-    model = joblib.load(LGBM_PATH)   # load once at startup, not per play
+    model = joblib.load(LGBM_PATH)
     consumer = Consumer({
         "bootstrap.servers": BOOTSTRAP,
         "group.id": "wp-scorer",
@@ -90,7 +87,7 @@ def main():
         print("Listening for plays... (Ctrl+C to stop)")
         try:
             while True:
-                msg = consumer.poll(1.0)   # wait up to 1s for a message
+                msg = consumer.poll(1.0)
                 if msg is None:
                     continue
                 if msg.error():
@@ -108,6 +105,10 @@ def main():
                         X = play_features(play, opening_receivers.get(play["game_id"]))
                         p = float(model.predict_proba(X)[0, 1])
                         save_score(cur, play, p)
+                    elif play["desc"] == "END GAME":
+                        final = final_home_wp(play)
+                        if final is not None:
+                            save_home_wp(cur, play, final)
                 conn.commit()
 
                 if scored:

@@ -2,9 +2,9 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from src.features import FEATURE_COLS, FEATURES_PATH
-from src.producer import load_game
-from src.scoring import is_scorable, play_features, update_opening_receiver
+from nflwp.data.features import FEATURE_COLS, FEATURES_PATH
+from nflwp.pipeline.producer import load_game
+from nflwp.pipeline.scoring import is_scorable, play_features, update_opening_receiver
 
 GAME_ID = "2025_02_TB_HOU"
 

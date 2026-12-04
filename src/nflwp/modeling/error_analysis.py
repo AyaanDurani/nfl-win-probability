@@ -2,8 +2,8 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.split import load_splits, xy
-from src.train_lgbm import LGBM_PATH
+from nflwp.data.split import load_splits, xy
+from nflwp.modeling.train_lgbm import LGBM_PATH
 
 pd.set_option("display.width", 200)
 pd.set_option("display.max_colwidth", 70)

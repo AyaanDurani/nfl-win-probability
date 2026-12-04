@@ -1,10 +1,10 @@
 import joblib
 import pandas as pd
 
-from src.metrics import evaluate
-from src.split import load_splits, xy
-from src.train_baseline import BASELINE_PATH
-from src.train_lgbm import LGBM_PATH
+from nflwp.modeling.metrics import evaluate
+from nflwp.data.split import load_splits, xy
+from nflwp.modeling.train_baseline import BASELINE_PATH
+from nflwp.modeling.train_lgbm import LGBM_PATH
 
 _, val, _ = load_splits()
 X_val, y_val = xy(val)

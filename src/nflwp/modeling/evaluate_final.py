@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 from sklearn.calibration import calibration_curve
 
-from src.metrics import evaluate
-from src.split import load_splits, xy
-from src.train_baseline import BASELINE_PATH
-from src.train_lgbm import LGBM_PATH
+from nflwp.modeling.metrics import evaluate
+from nflwp.data.split import load_splits, xy
+from nflwp.modeling.train_baseline import BASELINE_PATH
+from nflwp.modeling.train_lgbm import LGBM_PATH
 
-REPORTS_DIR = Path(__file__).resolve().parents[1] / "reports"
+from nflwp.paths import REPORTS_DIR
 
 
 def slice_table(df, preds):
