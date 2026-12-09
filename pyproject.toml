@@ -14,7 +14,8 @@ dependencies = [
     "psycopg[binary]",
     "python-dotenv",
     "altair",
-    "streamlit"
+    "streamlit",
+    "requests"
 ]
 
 [project.optional-dependencies]

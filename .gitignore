@@ -5,3 +5,4 @@ __pycache__/
 *.joblib
 *.egg-info/
 .env
+notebooks/*.json
