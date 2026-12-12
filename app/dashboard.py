@@ -53,6 +53,18 @@ def schedule(season: int) -> pd.DataFrame:
     s = nfl.load_schedules(seasons=[season]).to_pandas()
     return s[["game_id", "week", "home_team", "away_team", "gameday", "gametime"]]
 
+def current_season() -> int:
+    """NFL seasons run Sept-Feb, so January and February belong to last year's season."""
+    today = pd.Timestamp.today()
+    return today.year if today.month >= 9 else today.year - 1
+
+
+def schedule_weeks(season: int) -> list[int]:
+    """Weeks of the season that have started or start within the next 7 days."""
+    s = schedule(season)
+    cutoff = (pd.Timestamp.today() + pd.Timedelta(days=7)).strftime("%Y-%m-%d")
+    return sorted(s.loc[s["gameday"] <= cutoff, "week"].unique())
+
 
 def week_games(season: int, week: int) -> pd.DataFrame:
     """All of the week's games from the schedule, plus whether each has data or is live.
@@ -242,17 +254,21 @@ def week_grid(season: int, week: int):
 
 # --- Sidebar and routing -------------------------------------------------
 
-weeks = query(
+db_weeks = query(
     """SELECT g.season, g.week,
             COALESCE(BOOL_OR(w.scored_at > now() - interval '5 minutes'), false) AS has_live
     FROM games g
     LEFT JOIN win_probability w USING (game_id)
-    GROUP BY g.season, g.week
-    ORDER BY has_live DESC, g.season DESC, g.week DESC"""
+    GROUP BY g.season, g.week"""
 )
-if weeks.empty:
-    st.info("No games yet. Start the consumer and a producer.")
-    st.stop()
+
+# Every week of the current season so far, plus any other weeks that have data
+season_now = current_season()
+sched_weeks = pd.DataFrame({"season": season_now, "week": schedule_weeks(season_now)})
+weeks = (pd.concat([db_weeks, sched_weeks])
+        .groupby(["season", "week"], as_index=False)["has_live"].max()
+        .fillna({"has_live": False})
+        .sort_values(["has_live", "season", "week"], ascending=[False, False, False]))
 
 week_labels = {(r.season, r.week): f"{'🔴 ' if r.has_live else ''}{r.season} · Week {r.week}"
             for r in weeks.itertuples()}
