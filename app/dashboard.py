@@ -25,11 +25,10 @@ if "alerted" not in st.session_state:
     st.session_state.loaded = set()    # games whose existing swings were marked as seen
 
 
-# --- Data ----------------------------------------------------------------
+# Data
 
 @st.cache_resource
 def get_conn():
-    # One shared connection; autocommit so every query sees the latest data
     return db_connect(autocommit=True)
 
 
@@ -83,12 +82,12 @@ def week_games(season: int, week: int) -> pd.DataFrame:
 
     status = query(
         """SELECT g.game_id,
-                  COALESCE(MAX(w.scored_at) > now() - interval '5 minutes', false) AS is_live,
-                  COUNT(w.play_id) > 0 AS has_data
-           FROM games g
-           LEFT JOIN win_probability w ON w.game_id = g.game_id AND w.model_version = %s
-           WHERE g.season = %s AND g.week = %s
-           GROUP BY g.game_id""",
+                COALESCE(MAX(w.scored_at) > now() - interval '5 minutes', false) AS is_live,
+                COUNT(w.play_id) > 0 AS has_data
+        FROM games g
+        LEFT JOIN win_probability w ON w.game_id = g.game_id AND w.model_version = %s
+        WHERE g.season = %s AND g.week = %s
+        GROUP BY g.game_id""",
         (MODEL_VERSION, season, week),
     )
 
@@ -96,22 +95,22 @@ def week_games(season: int, week: int) -> pd.DataFrame:
     games["is_live"] = games["is_live"].fillna(False).astype(bool)
     games["has_data"] = games["has_data"].fillna(False).astype(bool)
     return games.sort_values(["is_live", "has_data", "gameday", "gametime"],
-                             ascending=[False, False, True, True])
+                            ascending=[False, False, True, True])
 
 
 def load_plays(season: int, week: int, game_id: str | None = None) -> pd.DataFrame:
     """Scored plays for a week (or one game), with WPA computed separately per game."""
     df = query(
         """SELECT p.game_id, p.play_id, p.qtr, p.game_seconds_remaining, p.posteam,
-                  p.home_score, p.away_score, p.description, w.home_wp,
-                  LEAD(w.home_wp) OVER (PARTITION BY p.game_id ORDER BY p.play_id)
-                      - w.home_wp AS wpa_home
-           FROM plays p
-           JOIN win_probability w USING (game_id, play_id)
-           JOIN games g USING (game_id)
-           WHERE g.season = %s AND g.week = %s AND w.model_version = %s
-             AND (%s::text IS NULL OR p.game_id = %s)
-           ORDER BY p.game_id, p.play_id""",
+                p.home_score, p.away_score, p.description, w.home_wp,
+                LEAD(w.home_wp) OVER (PARTITION BY p.game_id ORDER BY p.play_id)
+                    - w.home_wp AS wpa_home
+        FROM plays p
+        JOIN win_probability w USING (game_id, play_id)
+        JOIN games g USING (game_id)
+        WHERE g.season = %s AND g.week = %s AND w.model_version = %s
+            AND (%s::text IS NULL OR p.game_id = %s)
+        ORDER BY p.game_id, p.play_id""",
         (season, week, MODEL_VERSION, game_id, game_id),
     )
     if not df.empty:
@@ -128,7 +127,7 @@ def add_swing_columns(df: pd.DataFrame, home: str, away: str) -> pd.DataFrame:
     )
 
 
-# --- Colors, card header and chart ---------------------------------------
+#Colors, card header and chart
 
 def readable(color: str, fallback: str) -> str:
     """Return the fallback if `color` is too dark to see on a dark background."""
@@ -181,13 +180,13 @@ def wp_chart(df: pd.DataFrame, home: str, away: str, compact: bool = False):
     """Win probability line with tinted halves and swing-play dots. compact=True for cards."""
     colors = team_colors()
     team_scale = alt.Scale(domain=[home, away],
-                           range=[colors.get(home, "#888888"), colors.get(away, "#bbbbbb")])
+                        range=[colors.get(home, "#888888"), colors.get(away, "#bbbbbb")])
 
     x = alt.X("minute:Q", title=None if compact else "Game minute",
-              scale=alt.Scale(domain=[0, max(60, df["minute"].max())]))
+            scale=alt.Scale(domain=[0, max(60, df["minute"].max())]))
     y = alt.Y("home_wp:Q", title=None if compact else f"{home} win probability",
-              scale=alt.Scale(domain=[0, 1]),
-              axis=alt.Axis(format="%", tickCount=3 if compact else 5))
+            scale=alt.Scale(domain=[0, 1]),
+            axis=alt.Axis(format="%", tickCount=3 if compact else 5))
 
     bands = alt.Chart(pd.DataFrame({"lo": [0.5, 0.0], "hi": [1.0, 0.5], "team": [home, away]})) \
         .mark_rect(opacity=0.12) \
@@ -196,7 +195,7 @@ def wp_chart(df: pd.DataFrame, home: str, away: str, compact: bool = False):
     line = alt.Chart(df).mark_line(interpolate="step-after").encode(
         x=x, y=y,
         tooltip=["qtr", "clock", "home_score", "away_score",
-                 alt.Tooltip("home_wp:Q", format=".1%"), "description"],
+                alt.Tooltip("home_wp:Q", format=".1%"), "description"],
     )
     swings = df[df["wpa_home"].abs() >= ALERT_THRESHOLD]
     points = alt.Chart(swings).mark_point(filled=True, size=40 if compact else 90).encode(
@@ -204,7 +203,7 @@ def wp_chart(df: pd.DataFrame, home: str, away: str, compact: bool = False):
         color=alt.Color("benefits:N", scale=team_scale,
                         legend=None if compact else alt.Legend(title="Swing helped")),
         tooltip=["qtr", "clock", "benefits", alt.Tooltip("swing_pts:Q", title="WPA (pts)"),
-                 "description"],
+                "description"],
     )
 
     layers = [bands, midline, line, points]
@@ -217,7 +216,7 @@ def wp_chart(df: pd.DataFrame, home: str, away: str, compact: bool = False):
     return alt.layer(*layers).properties(height=150 if compact else 400)
 
 
-# --- Views ---------------------------------------------------------------
+#Views
 
 @st.fragment(run_every="1s")
 def single_game_view(season: int, week: int, game_id: str, home: str, away: str):
@@ -255,12 +254,12 @@ def single_game_view(season: int, week: int, game_id: str, home: str, away: str)
         st.subheader("Biggest swing plays")
         top = df.dropna(subset=["wpa_home"]).nlargest(5, "swing_pts")
         st.dataframe(top[["qtr", "clock", "benefits", "swing_pts", "description"]]
-                     .rename(columns={"benefits": "helped", "swing_pts": "WPA (pts)"}),
-                     hide_index=True, width="stretch")
+                    .rename(columns={"benefits": "helped", "swing_pts": "WPA (pts)"}),
+                    hide_index=True, width="stretch")
     with right:
         st.subheader("Latest plays")
         st.dataframe(df.tail(5).iloc[::-1][["qtr", "clock", "posteam", "description"]],
-                     hide_index=True, width="stretch")
+                    hide_index=True, width="stretch")
 
 
 @st.fragment(run_every="2s")
@@ -291,38 +290,38 @@ def week_grid(season: int, week: int):
             st.altair_chart(wp_chart(df, g.home_team, g.away_team, compact=True), width="stretch")
 
 
-# --- Sidebar and routing -------------------------------------------------
+#Sidebar and routing
 
 db_weeks = query(
     """SELECT g.season, g.week,
-              COALESCE(BOOL_OR(w.scored_at > now() - interval '5 minutes'), false) AS has_live
-       FROM games g
-       LEFT JOIN win_probability w USING (game_id)
-       GROUP BY g.season, g.week"""
+            COALESCE(BOOL_OR(w.scored_at > now() - interval '5 minutes'), false) AS has_live
+    FROM games g
+    LEFT JOIN win_probability w USING (game_id)
+    GROUP BY g.season, g.week"""
 )
 
 # Every week of the current season so far, plus any other weeks that have data
 season_now = current_season()
 sched_weeks = pd.DataFrame({"season": season_now, "week": schedule_weeks(season_now)})
 weeks = (pd.concat([db_weeks, sched_weeks])
-         .groupby(["season", "week"], as_index=False)["has_live"].max()
-         .fillna({"has_live": False})
-         .sort_values(["has_live", "season", "week"], ascending=[False, False, False]))
+        .groupby(["season", "week"], as_index=False)["has_live"].max()
+        .fillna({"has_live": False})
+        .sort_values(["has_live", "season", "week"], ascending=[False, False, False]))
 
 week_labels = {(r.season, r.week): f"{'🔴 ' if r.has_live else ''}{r.season} · Week {r.week}"
-               for r in weeks.itertuples()}
+            for r in weeks.itertuples()}
 season, week = st.sidebar.selectbox("Week", list(week_labels), format_func=week_labels.get)
 
 games = week_games(season, week)
 game_labels = {
     VIEW_ALL: "All games",
     **{g.game_id: ("🔴 " if g.is_live else "")
-                  + f"{g.away_team} at {g.home_team}"
-                  + ("" if g.has_data else "  · no data")
-       for g in games.itertuples()},
+                + f"{g.away_team} at {g.home_team}"
+                + ("" if g.has_data else "  · no data")
+    for g in games.itertuples()},
 }
 choice = st.sidebar.radio("Game", list(game_labels), format_func=game_labels.get,
-                          key=f"game_{season}_{week}")
+                        key=f"game_{season}_{week}")
 
 if choice == VIEW_ALL:
     st.title(f"{season} · Week {week}")
